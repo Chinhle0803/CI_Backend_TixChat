@@ -4,27 +4,27 @@ import { generateToken } from '../../src/utils/tokenUtils.js'
 import { createMockResponse } from '../helpers/mockResponse.js'
 
 describe('auth middleware', () => {
-  test('authenticateToken returns 401 when authorization header is missing', () => {
-    const request = { headers: {} }
+  test.each([
+    [
+      'authenticateToken returns 401 when authorization header is missing',
+      { headers: {} },
+      401,
+      { error: 'Access token is required' },
+    ],
+    [
+      'authenticateToken returns 403 when token is invalid',
+      { headers: { authorization: 'Bearer invalid-token' } },
+      403,
+      { error: 'Invalid or expired token' },
+    ],
+  ])('%s', (_, request, expectedStatus, expectedBody) => {
     const response = createMockResponse()
     const next = jest.fn()
 
     authenticateToken(request, response, next)
 
-    expect(response.statusCode).toBe(401)
-    expect(response.body).toEqual({ error: 'Access token is required' })
-    expect(next).not.toHaveBeenCalled()
-  })
-
-  test('authenticateToken returns 403 when token is invalid', () => {
-    const request = { headers: { authorization: 'Bearer invalid-token' } }
-    const response = createMockResponse()
-    const next = jest.fn()
-
-    authenticateToken(request, response, next)
-
-    expect(response.statusCode).toBe(403)
-    expect(response.body).toEqual({ error: 'Invalid or expired token' })
+    expect(response.statusCode).toBe(expectedStatus)
+    expect(response.body).toEqual(expectedBody)
     expect(next).not.toHaveBeenCalled()
   })
 
@@ -41,27 +41,27 @@ describe('auth middleware', () => {
     expect(response.statusCode).toBeNull()
   })
 
-  test('refreshTokenMiddleware returns 401 when refresh token is missing', () => {
-    const request = { body: {} }
+  test.each([
+    [
+      'refreshTokenMiddleware returns 401 when refresh token is missing',
+      { body: {} },
+      401,
+      { error: 'Refresh token is required' },
+    ],
+    [
+      'refreshTokenMiddleware returns 403 when refresh token is invalid',
+      { body: { refreshToken: 'invalid-refresh-token' } },
+      403,
+      { error: 'Invalid or expired refresh token' },
+    ],
+  ])('%s', (_, request, expectedStatus, expectedBody) => {
     const response = createMockResponse()
     const next = jest.fn()
 
     refreshTokenMiddleware(request, response, next)
 
-    expect(response.statusCode).toBe(401)
-    expect(response.body).toEqual({ error: 'Refresh token is required' })
-    expect(next).not.toHaveBeenCalled()
-  })
-
-  test('refreshTokenMiddleware returns 403 when refresh token is invalid', () => {
-    const request = { body: { refreshToken: 'invalid-refresh-token' } }
-    const response = createMockResponse()
-    const next = jest.fn()
-
-    refreshTokenMiddleware(request, response, next)
-
-    expect(response.statusCode).toBe(403)
-    expect(response.body).toEqual({ error: 'Invalid or expired refresh token' })
+    expect(response.statusCode).toBe(expectedStatus)
+    expect(response.body).toEqual(expectedBody)
     expect(next).not.toHaveBeenCalled()
   })
 

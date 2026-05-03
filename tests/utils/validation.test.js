@@ -34,50 +34,57 @@ describe('validation utils', () => {
     expect(result.error.details[0].message).toBe('Passwords do not match')
   })
 
-  test('loginValidation rejects malformed email', () => {
-    const result = loginValidation({
-      email: 'not-an-email',
-      password: 'secret123',
-    })
+  test.each([
+    [
+      'loginValidation rejects malformed email',
+      () =>
+        loginValidation({
+          email: 'not-an-email',
+          password: 'secret123',
+        }),
+      undefined,
+    ],
+    [
+      'updateProfileValidation requires at least one field',
+      () => updateProfileValidation({}),
+      undefined,
+    ],
+    [
+      'createConversationValidation requires group name for group conversations',
+      () =>
+        createConversationValidation({
+          type: 'group',
+          participantIds: ['user-1', 'user-2'],
+        }),
+      undefined,
+    ],
+    [
+      'sendMessageValidation rejects oversized content',
+      () =>
+        sendMessageValidation({
+          conversationId: 'conversation-1',
+          content: 'a'.repeat(5001),
+        }),
+      'Message must not exceed 5000 characters',
+    ],
+    [
+      'resetPasswordValidation rejects mismatched new password confirmation',
+      () =>
+        resetPasswordValidation({
+          email: 'user@example.com',
+          token: 'reset-token',
+          newPassword: 'new-secret',
+          confirmPassword: 'different-secret',
+        }),
+      'Passwords do not match',
+    ],
+  ])('%s', (_, runValidation, expectedMessage) => {
+    const result = runValidation()
 
     expect(result.error).toBeDefined()
-  })
-
-  test('updateProfileValidation requires at least one field', () => {
-    const result = updateProfileValidation({})
-
-    expect(result.error).toBeDefined()
-  })
-
-  test('createConversationValidation requires group name for group conversations', () => {
-    const result = createConversationValidation({
-      type: 'group',
-      participantIds: ['user-1', 'user-2'],
-    })
-
-    expect(result.error).toBeDefined()
-  })
-
-  test('sendMessageValidation rejects oversized content', () => {
-    const result = sendMessageValidation({
-      conversationId: 'conversation-1',
-      content: 'a'.repeat(5001),
-    })
-
-    expect(result.error).toBeDefined()
-    expect(result.error.details[0].message).toBe('Message must not exceed 5000 characters')
-  })
-
-  test('resetPasswordValidation rejects mismatched new password confirmation', () => {
-    const result = resetPasswordValidation({
-      email: 'user@example.com',
-      token: 'reset-token',
-      newPassword: 'new-secret',
-      confirmPassword: 'different-secret',
-    })
-
-    expect(result.error).toBeDefined()
-    expect(result.error.details[0].message).toBe('Passwords do not match')
+    if (expectedMessage) {
+      expect(result.error.details[0].message).toBe(expectedMessage)
+    }
   })
 
   test('changePasswordValidation accepts a valid payload', () => {

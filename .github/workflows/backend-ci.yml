@@ -15,8 +15,12 @@ on:
 
 jobs:
   test:
-    name: Lint and test backend
+    name: Lint and test backend (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [18, 20]
 
     steps:
       - name: Checkout code
@@ -25,7 +29,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install dependencies
@@ -45,7 +49,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backend-junit-report
+          name: backend-junit-report-node-${{ matrix.node-version }}
           path: reports/junit
           if-no-files-found: ignore
 
@@ -53,6 +57,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: backend-coverage
+          name: backend-coverage-node-${{ matrix.node-version }}
           path: coverage
           if-no-files-found: ignore

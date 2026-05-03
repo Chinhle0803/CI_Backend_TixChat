@@ -3,64 +3,58 @@ import { errorHandler, notFoundHandler } from '../../src/middleware/errorHandler
 import { createMockResponse } from '../helpers/mockResponse.js'
 
 describe('errorHandler middleware', () => {
-  test('handles validation errors', () => {
+  test.each([
+    [
+      'handles validation errors',
+      {
+        name: 'ValidationError',
+        details: [{ message: 'Invalid payload' }],
+      },
+      400,
+      {
+        error: 'Validation error',
+        details: [{ message: 'Invalid payload' }],
+      },
+    ],
+    [
+      'handles duplicate field errors',
+      { code: 11000 },
+      409,
+      {
+        error: 'Duplicate field value entered',
+      },
+    ],
+    [
+      'handles invalid jwt errors',
+      { name: 'JsonWebTokenError' },
+      403,
+      {
+        error: 'Invalid token',
+      },
+    ],
+    [
+      'handles expired jwt errors',
+      { name: 'TokenExpiredError' },
+      403,
+      {
+        error: 'Token expired',
+      },
+    ],
+    [
+      'handles generic errors with custom status',
+      { status: 418, message: 'Custom failure' },
+      418,
+      {
+        error: 'Custom failure',
+      },
+    ],
+  ])('%s', (_, error, expectedStatus, expectedBody) => {
     const response = createMockResponse()
-    const error = {
-      name: 'ValidationError',
-      details: [{ message: 'Invalid payload' }],
-    }
 
     errorHandler(error, {}, response, jest.fn())
 
-    expect(response.statusCode).toBe(400)
-    expect(response.body).toEqual({
-      error: 'Validation error',
-      details: [{ message: 'Invalid payload' }],
-    })
-  })
-
-  test('handles duplicate field errors', () => {
-    const response = createMockResponse()
-
-    errorHandler({ code: 11000 }, {}, response, jest.fn())
-
-    expect(response.statusCode).toBe(409)
-    expect(response.body).toEqual({
-      error: 'Duplicate field value entered',
-    })
-  })
-
-  test('handles invalid jwt errors', () => {
-    const response = createMockResponse()
-
-    errorHandler({ name: 'JsonWebTokenError' }, {}, response, jest.fn())
-
-    expect(response.statusCode).toBe(403)
-    expect(response.body).toEqual({
-      error: 'Invalid token',
-    })
-  })
-
-  test('handles expired jwt errors', () => {
-    const response = createMockResponse()
-
-    errorHandler({ name: 'TokenExpiredError' }, {}, response, jest.fn())
-
-    expect(response.statusCode).toBe(403)
-    expect(response.body).toEqual({
-      error: 'Token expired',
-    })
-  })
-
-  test('handles generic errors with custom status', () => {
-    const response = createMockResponse()
-
-    errorHandler({ status: 418, message: 'Custom failure' }, {}, response, jest.fn())
-
-    expect(response.statusCode).toBe(418)
-    expect(response.body).toEqual({
-      error: 'Custom failure',
-    })
+    expect(response.statusCode).toBe(expectedStatus)
+    expect(response.body).toEqual(expectedBody)
   })
 
   test('notFoundHandler returns 404 payload', () => {

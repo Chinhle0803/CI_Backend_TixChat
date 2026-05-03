@@ -12,4 +12,7 @@ dist/
 build/
 *.md
 !.README.md
+!docs/
+!docs/TEST_CASES.md
 .node_modules
+docs/

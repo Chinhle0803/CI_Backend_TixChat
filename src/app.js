@@ -1,0 +1,75 @@
+import express from 'express'
+import { createServer } from 'http'
+import { Server } from 'socket.io'
+import cors from 'cors'
+import { initializeSocketHandlers } from './socket/handlers.js'
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js'
+import { setIO } from './utils/ioInstance.js'
+
+import authRoutes from './routes/auth.js'
+import userRoutes from './routes/user.js'
+import conversationRoutes from './routes/conversation.js'
+import messageRoutes from './routes/message.js'
+import callRoutes from './routes/call.js'
+import notificationRoutes from './routes/notification.js'
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true
+  return true
+}
+
+const corsOriginHandler = (origin, callback) => {
+  if (isAllowedOrigin(origin)) {
+    callback(null, true)
+    return
+  }
+
+  callback(new Error(`Origin ${origin} is not allowed by CORS`))
+}
+
+export const createApp = () => {
+  const app = express()
+
+  app.use(
+    cors({
+      origin: corsOriginHandler,
+      credentials: true,
+    })
+  )
+
+  app.use(express.json())
+  app.use(express.urlencoded({ extended: true }))
+
+  app.get('/health', (req, res) => {
+    res.status(200).json({ status: 'OK' })
+  })
+
+  app.use('/api/auth', authRoutes)
+  app.use('/api/users', userRoutes)
+  app.use('/api/conversations', conversationRoutes)
+  app.use('/api/messages', messageRoutes)
+  app.use('/api/calls', callRoutes)
+  app.use('/api/notifications', notificationRoutes)
+
+  app.use(notFoundHandler)
+  app.use(errorHandler)
+
+  return app
+}
+
+export const createHttpServer = () => {
+  const app = createApp()
+  const httpServer = createServer(app)
+  const io = new Server(httpServer, {
+    cors: {
+      origin: corsOriginHandler,
+      methods: ['GET', 'POST', 'PUT', 'DELETE'],
+      credentials: true,
+    },
+  })
+
+  setIO(io)
+  initializeSocketHandlers(io)
+
+  return { app, httpServer, io }
+}

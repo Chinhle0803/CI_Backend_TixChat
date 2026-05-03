@@ -41,6 +41,14 @@ jobs:
           JWT_REFRESH_SECRET: test-jwt-refresh-secret
         run: npm run test:ci
 
+      - name: Upload JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-junit-report
+          path: reports/junit
+          if-no-files-found: ignore
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
